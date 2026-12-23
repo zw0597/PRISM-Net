@@ -2,8 +2,8 @@
 
 Companion repository of the article
 
-> W. Zeng, X. Liu, Z. Chen, J. Li, Y. Chen, J. Lan, S. Du and Z. Tian, "Physics-Informed, Uncertainty-Aware Weld Defect
-> Recognition in Radiographic Testing: Leakage-Free Evaluation and Commissioning on New X-Ray Systems,"
+> W. Zeng, X. Liu, Z. Chen, J. Li, Y. Chen, J. Lan, S. Du and Z. Tian, "Physics-Informed Weld Defect Recognition in
+> Radiographic Testing: Leakage-Free Evaluation, Probability of Detection and Few-Label Commissioning on New X-Ray Systems,"
 > submitted to *NDT & E International*, 2026.
 
 It contains everything needed to check the RIAWELC leakage audit, to reuse the film-grouped protocol, and to recompute
