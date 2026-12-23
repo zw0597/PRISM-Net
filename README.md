@@ -32,7 +32,7 @@ RIAWELC and SWRD must be obtained from their authors.
 | `riawelc_imagenet_112px/` | ImageNet-initialized ResNet-18, ResNet-18 + PAug and PRISM-Net at 112 x 112 px. |
 | `riawelc_gpu_1000steps/`, `riawelc_gpu_3000steps/` | Longer-budget experiments (Section 5.5), Apple M5 Max (MPS), with training logs. |
 | `riawelc_gpu_1000steps_r8_*/` | Training variants that use the acquisition model: orbit consistency (`oc`), canonical acquisition (`canon`) and both (`occanon`). |
-| `swrd/` | Frozen-model, AdaBN, PGA and standardization predictions on SWRD, PGA parameters, recipe selection, fine-tuning predictions (`finetune/`), content-aware alignment, uncertainty propagation and the final label-free chain (`swrd_probs_r8.npz`, `swrd_probs_r9.npz`). `pod/`: probability-of-detection analysis (Section 5.10, protocol R11): `pod_sizes.json` (equivalent defect diameter in px of every SWRD test defect tile used, from the polygon annotations of SWRD) and `pod_summary.json` (POD curves, a90, a90/95, false-call rates and bootstrap comparisons for all models). |
+| `swrd/` | Frozen-model, AdaBN, PGA and standardization predictions on SWRD, PGA parameters, recipe selection, fine-tuning predictions (`finetune/`), content-aware alignment, uncertainty propagation and the final label-free chain (`swrd_probs_r8.npz`, `swrd_probs_r9.npz`). `pod/`: probability-of-detection analysis (Section 5.10, protocol R11): `pod_sizes.json` (equivalent defect diameter in px of every SWRD test defect tile used, from the polygon annotations of SWRD) and `pod_summary.json` (POD curves, a90, a90/95, false-call rates and bootstrap comparisons for all models). `r12/`: whole-radiograph scanning of 143 SWRD test films (Section 5.11, protocol R12): `scan_probs.npz` (frozen and CAA probabilities of all fifteen models, five fold models, for 45,151 windows), `scan_geometry.npz` (film index, window centre x, y in native pixels), `films.json`, `g1.json` (reconstruction gate), `r12_targets.json`, `r12_summary.json` (defect-level POD in mm, false indications per 100 mm of weld, operating curves and the YOLO11l-seg reference). |
 
 Each `<model>_<protocol>_f<fold>_s<seed>.npz` holds `te_idx` / `va_idx` (rows of the manifest), `Zva` (validation
 logits, used for conformal calibration) and `Zte_<corruption>_<level>` (test logits; `Zte_clean_0` is the clean test set,
@@ -54,7 +54,13 @@ Class order: 0 = ND (no defect, `NoDifetto`), 1 = PO (porosity, `Difetto2`), 2 =
    the `make_*_tex.py` scripts write the tables of the article. Copy a `predictions/<folder>` to `results/` to skip training.
 5. Probability of detection: `python code/pod_analysis.py <SWRD annotation dir>` (needs the SWRD polygon files `labels/*.json` and
    `source_manifest.json`, the SWRD tiles `swrd/swrd_tiles80.npz` and the predictions in `swrd/`) writes `pod_sizes.json` and
-   `pod_summary.json`; `python code/make_pod_figs.py` draws the POD figure and tables from them.
+   `pod_summary.json`; `python code/make_pod_figs.py` draws the POD figure and tables from them (sizes in mm at
+   0.043 mm/px, the pitch recovered from the wire image quality indicators of the films; see Section 5.10).
+6. Whole-radiograph scanning: `code/r12_recon.py` rebuilds the test radiographs from a native-resolution window export of SWRD,
+   `code/r12_scan.py` scans them with all models, `code/r12_analysis.py` computes defect-level POD, false indications per 100 mm and
+   the operating curves, `code/make_scan_figs.py` draws Fig. 8 and Table 14. The paths at the top of these scripts point to local
+   copies of SWRD and of the window export and detector predictions of a separate project; the stored outputs in `predictions/swrd/r12/`
+   suffice to recompute every number of Section 5.11 except the supervised-detector row.
 
 PRISM-Net model names in the code: `prismr+paug` (PRISM-Net), `prismx+paug` (PRISM-Net-Lite).
 

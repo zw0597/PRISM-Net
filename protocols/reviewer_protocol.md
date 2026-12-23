@@ -240,3 +240,61 @@ R11 outcome (2026-12-23 09:22 UTC+8): 1915 defect tiles of 729 annotated test ra
  With CAA-L, POD becomes size dependent and false calls fall (PRISM-Net 59.7% -> 27.7%); PRISM-Net a90 = 117 px, a90/95 = 153 px, the
  smallest a90/95 of the fifteen models; a90 smaller than ResNet-18 by 30 px [9, 89] and VGG-11 by 31 px [9, 86]. With the decision
  layer (H2) PRISM-Net a90 = 32 px (a90/95 = 40 px) at a false-call (referral) rate of 59%, 14-17 points below ResNet-18 and VGG-11.
+
+## R12. Whole-radiograph scanning, defect-level POD in millimetres, operating curve and a supervised-detector reference (written 2026-12-23 13:45 UTC+8, before any R12 quantity was computed)
+Purpose: answer three expected NDT review points on R11: (1) sizes in pixels instead of millimetres; (2) the practical cost of the
+ tile-level operating points (false calls, referrals); (3) tile classification instead of inspection of whole radiographs.
+Films F: SWRD test-half radiographs whose whole 8-bit display image can be rebuilt from the native-resolution window export of the
+ WeldSAGE project (role inner_validation: every window written). The raw 16-bit TIFFs are no longer on this machine. Export recipe
+ (export_v31_inner_coco_stream.py, receipt of v31_inner_native896_view_v1): per-film 0.5-99.5 percentile -> 8 bit, square windows of
+ side min(W,H)//2 with stride side//2 (film_windows_deduplicated), LANCZOS-resized to 896 px. Reconstruction: each window resized back
+ to its original box (LANCZOS) and overlaps averaged.
+Gate G1 (fidelity, decided before any scanning output): for the stored SWRD tiles of the films in F, rebuild every tile with the
+ extraction recipe of swrd/extract.py (weld-polygon 1-99 percentile normalisation, 227-px window, bilinear to 80 px) from the
+ reconstruction; proceed only if the median per-tile mean absolute difference to the stored tile is <= 4 grey levels and the
+ argmax of PRISM-Net with CAA (5 fold models, labels not used) agrees with the stored-tile argmax for >= 90% of (tile, fold) pairs.
+ Otherwise stop and report.
+Scanning: 227-px windows on a 113-px grid whose centre lies inside the annotated weld region ("焊缝"); per-film normalisation as in
+ extract.py; bilinear to 80 px. Conditions: frozen and CAA exactly as r9_chain.py stage "caa" (PGA-R statistics of the film from all
+ its scanned tiles; reference = tiles with PGA-R p_ND >= 0.9, at least 3, else all; linear CAA to the RIAWELC ND mean/std; no AdaBN).
+ Models: all fifteen (five fold models each). H2 (accept/refer) for PRISM-Net, ResNet-18 and VGG-11 with the same 200 recalibration
+ draws of 25 labelled pool radiographs (stored pool tiles, CAA stage) as in R11.
+Indications: targets = annotated polygons of porosity (气孔), lack of penetration (未焊透) and crack (裂纹); all other annotated
+ polygons except the weld region (e.g., slag, lack of fusion, undercut, "伪缺陷") are other indications. A tile covers a target if at
+ least 50% of the target area lies in the window or at least 25% of the window area is covered by the target. Hit of a target
+ (fractional over fold models / recalibration draws): at least one covering tile is flagged (H1: argmax != ND; H2: not accepted as
+ sound).
+False calls: flagged tiles that overlap no annotated polygon of any defect class (target or other indication). False indications =
+ 8-connected groups of such tiles on the scan grid; reported per film and per 100 mm of weld (weld length = extent of the weld
+ region along its principal axis x pixel spacing). Tile false-call rate as in R11.
+Size and scale: equivalent diameter d = 2 sqrt(A/pi) of the whole target polygon. Pixel spacing s: primary 0.043 mm/px (object plane),
+ from the wire IQIs on the films (ISO 19232-1 wire centreline spacing 5 mm for W4-W19; median ladder spacing 116 px measured on 143
+ films of the archive with the IQI signature) and consistent within 2% with 600-dpi digitisation (0.0423 mm/px) indicated by the
+ film-format pixel heights; sensitivity interval [0.0415, 0.0460] mm/px. All a90 values are reported in mm at s and at both ends.
+POD model, a90, a90/95, bootstrap (2000 film-cluster resamples, rng 0) and comparisons (PRISM-Net minus ResNet-18 / VGG-11) as R11.
+Film level: a film with >= 1 target is detected if any target is hit; reported with the number of false indications per film.
+Operating curve (point 2): for PRISM-Net, ResNet-18 and VGG-11 with CAA, flag a tile if 1 - p_ND >= t for t on a grid 0.05..0.95;
+ report defect-level POD (all sizes) against false indications per 100 mm. Commissioning operating point: t chosen as the smallest
+ grid value whose tile false-call rate on the sound tiles of the 25 labelled pool radiographs is <= 10% (each of the 200 draws gives
+ its own t; results averaged over draws); report POD, a90 (mm) and false indications per 100 mm at that point.
+Supervised-detector reference (point 3): YOLO11l-seg of the WeldSAGE project (host 3, trained on the inner_train films of the same
+ archive with all six defect classes; predictions saved for every inner_validation window). Detection = predicted mask with
+ score >= 0.25 overlapping a target polygon by >= 1 px (any predicted class); false indication = predicted mask (score >= 0.25)
+ overlapping no annotated polygon of any defect class, merged when masks overlap. Same POD fit. Reported as an in-domain, fully
+ supervised reference (about 1,500 labelled films of the new system), not as a competitor of the label-free models.
+Reported in the paper whatever the outcome. Scripts: r12_recon.py, r12_scan.py, r12_analysis.py (written before running).
+r12_recon.py written before running (md5 30f0535c716da4f5e7a7aae5a7ce178d, 2026-12-23 13:44 UTC+8).
+r12_scan.py written before running (md5 d8847746bae60a78af9fd2d821be2719, 2026-12-23 13:46 UTC+8).
+r12_analysis.py written before running by the analysis (md5 caac5dd8f86d9e8255b5a6b57602e064, 2026-12-23 14:28 UTC+8); geometry part checked on tile annotations only before scan results were read.
+r12_analysis.py output fix (post-processing only, after first run): a90 reported only when it lies inside the observed size range (otherwise 'below range', POD nearly size-independent), bootstrap percentile over resampled a90 values inside the range; no analysis choice changed (c5b2083bdd826994f4ddaee2be08f8a6).
+R12 outcome (2026-12-23 15:10 UTC+8): G1 passed (470 tiles, median MAD 0.42 grey levels, argmax agreement 98.9%). 143 films, 37 m of
+ weld, 45,151 windows (37,614 over defect-free weld), 733 of 839 targets covered (porosity 659, crack 53, LP 21; 0.6-20 mm, median 1.8 mm).
+ PRISM-Net + CAA: defect-level POD 90.8%, a90 = 1.6 mm (a90/95 2.6 mm), 2.8 false indications per 100 mm, tile FCR 44%, 95% of films.
+ Frozen: POD 96.0%, nearly size independent (a90 below range). ResNet-18 / VGG-11 + CAA: a90 = 2.3 / 2.8 mm. Accept/refer: a90 0.8 mm at
+ 2.2 false indications per 100 mm (tile FCR 64%). Threshold sweep: false-indication regions stay at 1.0-3.4 per 100 mm. Commissioning
+ threshold from 25 labelled radiographs (median t = 0.95): POD 42%, 51% of films, tile FCR 12%. YOLO11l-seg (supervised, 1,522 films):
+ POD 67.0% (a90 not reached), 0.2 false indications per 100 mm, 82% of films. R11 sizes converted to mm at 0.043 mm/px: PRISM-Net + CAA
+ a90 = 5.0 mm (a90/95 6.6 mm), accept/refer 1.4 mm. Reported in the article.
+ Scale note (2026-12-23): SWRD paper states film scanned with Microtek MII5000LC at 1200 dpi, 16 bit; archived image size matches 600 dpi;
+ IQI ladder spacing 116 px (143 films) with ISO 19232-1 a = 5 mm for W10-W19 (Table 1, ISO 19232-1:2004) gives 0.0431 mm/px.
+ The paper's statement "acquired with a digital detector" was corrected to "recorded on film and digitized with a film scanner".
