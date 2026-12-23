@@ -298,3 +298,55 @@ R12 outcome (2026-12-23 15:10 UTC+8): G1 passed (470 tiles, median MAD 0.42 grey
  Scale note (2026-12-23): SWRD paper states film scanned with Microtek MII5000LC at 1200 dpi, 16 bit; archived image size matches 600 dpi;
  IQI ladder spacing 116 px (143 films) with ISO 19232-1 a = 5 mm for W10-W19 (Table 1, ISO 19232-1:2004) gives 0.0431 mm/px.
  The paper's statement "acquired with a digital detector" was corrected to "recorded on film and digitized with a film scanner".
+
+## R13. Commissioned inspection of whole radiographs with few labelled radiographs (written 2026-12-23 17:05 UTC+8, before any R13 quantity was computed)
+Purpose: R12 showed the practical cost of the label-free tile classifier on whole radiographs (tile FCR 44%, 2.8 false indications per
+ 100 mm, POD 42% at a threshold set on stored tiles). R13 evaluates the complete commissioning procedure of the article, in which a few
+ labelled radiographs of the new system are available, on the same 143 scanned test films, and tests two changes motivated by R12
+ before seeing any R13 result: (i) the labelled radiographs are also used as whole-weld windows (scan-aware fine-tuning), so that the
+ model sees the sound weld, weld edges, markers and image quality indicators it meets when scanning; (ii) the threshold is set on
+ scanned windows of labelled radiographs for an NDT operating specification instead of on stored tiles.
+Labelled data: L5 (79 radiographs) and L20 (317, L5 ⊂ L20) of swrd_split.json, as in the article. Windows can only be cut where the
+ native-resolution window export of the archive exists (R12): windows are cut on the 113-px grid in the weld region wherever the whole
+ 227-px window is covered. Window labels from the polygons: a window covers a target (porosity, LP, crack) by the R12 rule; covered
+ targets -> the class of the target with the largest overlap; windows overlapping no annotated polygon of any class -> ND; others
+ (partial overlap, other indications only) are not used for training.
+Arms (per model, budget and fold; recipe = the article's round-2 selection: PRISM-Net C2 (L5) / C3 (L20), ResNet-18 C1, ResNet-18+PAug
+ C1 (L5) / C2 (L20); raw normalised inputs as in the article):
+ T: the recipe on the stored L tiles (reproduces the article's fine-tuning; weights saved);
+ S: the same recipe on the stored L tiles plus the labelled scan windows of L (uniform sampling over the union).
+Calibration radiographs: the 238 labelled V radiographs (disjoint from L20 and from the test half; already used in the article for recipe
+ selection), scanned where covered. Operating specification: smallest threshold t on 1 - p_ND (grid 0.05..0.95 step 0.05, plus 0.97,
+ 0.99) whose false indications per 100 mm of weld on the calibration windows are <= 1.0 (weld length of covered windows = number of
+ distinct grid columns with a scanned window x 113 px x 0.043 mm). The threshold is taken from the fold-averaged score.
+Decision rules: R-raw (window flagged if its score >= t) and R-consensus (flagged if score >= t and at least one of its 8 grid
+ neighbours in the same film also has score >= t; overlapping windows see the same location). Primary: R-consensus (rationale: false
+ indications in R12 were mostly isolated windows). Both reported. Scores = mean over the five fold models.
+Test: the 143 scanned test films of R12 (733 targets, 37 m of weld), hit, false indication and film definitions as R12; defect size in mm
+ at 0.043 mm/px; POD model, a90 and a90/95 as R12 (2000 film-cluster bootstrap). Operating curves over t; POD at false-indication rates
+ of 0.25, 0.5 and 1.0 per 100 mm by linear interpolation along the curve; comparison with the YOLO11l-seg reference of R12 at its own
+ false-indication rate. Bootstrap CIs (films) for POD of PRISM-Net S minus T and minus ResNet-18 S at the specified operating point.
+Models: PRISM-Net (primary), ResNet-18, ResNet-18+PAug; five folds each. Reported in the paper whatever the outcome.
+Scripts: r13_build.py, r13_ft.py, r13_analysis.py (written before running).
+r13_build.py written before running (md5 45cc10e35e97a7b1e421c3c066cd50cf, 2026-12-23 17:05 UTC+8).
+r13_build.py crash fix before any output (stray empty polygon call removed; md5 d6f7ef3525323b50c8624d9050e69441).
+R13 amendment (2026-12-23 17:30 UTC+8, before any fine-tuning run or R13 score was computed; only window extraction had started):
+ the number of false-indication regions is not monotone in t (R12: at low t flagged windows merge into few large regions), so "the
+ smallest t with <= 1.0 per 100 mm" could select a degenerate low threshold. The operating threshold is therefore the smallest grid t
+ such that the false-indication rate on the calibration windows is <= 1.0 per 100 mm for t and for every larger grid value
+ (high-threshold branch). The same rule is used for the operating curve (POD at 0.25, 0.5, 1.0 per 100 mm, test films; reported as
+ descriptive curve points, the calibrated point remains primary). The fraction of defect-free weld windows flagged is reported with
+ every operating point.
+r13_ft.py written before running (md5 c6da1e1571bb38e72dcecc63466fdfa6, 2026-12-23 17:17 UTC+8).
+r13_analysis.py written before any fine-tuning output existed (md5 e419d60ec97420513d6af55821f2bbb3, 2026-12-23 17:19 UTC+8).
+R13 note (2026-12-23 20:30 UTC+8): window build finished at 17:33 (outputs only counts of windows, no scores). The analysis session
+ that started it ended before the fine-tuning jobs were launched; jobs are now launched in screen "r13".
+R13 fine-tuning finished 2026-12-24 01:03 UTC+8 (60/60, no errors); r13_analysis.py run unchanged.
+R13 outcome (2026-12-24 01:40 UTC+8): calibration on 124 V films (37,545 windows, 35 m of weld). Primary (consensus rule, threshold
+ from V at <= 1.0 false indications per 100 mm, high-threshold branch): PRISM-Net, 79 labelled radiographs, scan-aware (S): POD 89.6%,
+ 0.67 false indications per 100 mm on the test films, tile FCR 2.0%, 90% of films; tile-only (T): POD 68.8%, 0.74 per 100 mm;
+ S - T = +20.9 points [14.8, 28.9]. With 317 radiographs: S 90.2% (1.08 per 100 mm), T 83.9%; S - T = +6.3 [3.2, 9.9]. Scan-aware
+ commissioning gives the same result for ResNet-18 and ResNet-18+PAug (PRISM-Net S minus ResNet-18 S: +0.4 [-1.3, 2.1] at 79 radiographs,
+ consensus; +1.5 [0.3, 3.2] with the raw rule). POD is nearly flat in size (0.91 at 1 mm, 0.88 at 5 mm for PRISM-Net S, 79), so a90 is
+ not identifiable as a size threshold; crack POD 60%, porosity 92%, LP 86%. Along the test curve at the false-indication rate of the
+ supervised YOLO11l-seg reference (0.23 per 100 mm): PRISM-Net S POD about 82% (t = 0.35-0.40) against 67.0% for YOLO.

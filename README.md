@@ -32,7 +32,7 @@ RIAWELC and SWRD must be obtained from their authors.
 | `riawelc_imagenet_112px/` | ImageNet-initialized ResNet-18, ResNet-18 + PAug and PRISM-Net at 112 x 112 px. |
 | `riawelc_gpu_1000steps/`, `riawelc_gpu_3000steps/` | Longer-budget experiments (Section 5.5), Apple M5 Max (MPS), with training logs. |
 | `riawelc_gpu_1000steps_r8_*/` | Training variants that use the acquisition model: orbit consistency (`oc`), canonical acquisition (`canon`) and both (`occanon`). |
-| `swrd/` | Frozen-model, AdaBN, PGA and standardization predictions on SWRD, PGA parameters, recipe selection, fine-tuning predictions (`finetune/`), content-aware alignment, uncertainty propagation and the final label-free chain (`swrd_probs_r8.npz`, `swrd_probs_r9.npz`). `pod/`: probability-of-detection analysis (Section 5.10, protocol R11): `pod_sizes.json` (equivalent defect diameter in px of every SWRD test defect tile used, from the polygon annotations of SWRD) and `pod_summary.json` (POD curves, a90, a90/95, false-call rates and bootstrap comparisons for all models). `r12/`: whole-radiograph scanning of 143 SWRD test films (Section 5.11, protocol R12): `scan_probs.npz` (frozen and CAA probabilities of all fifteen models, five fold models, for 45,151 windows), `scan_geometry.npz` (film index, window centre x, y in native pixels), `films.json`, `g1.json` (reconstruction gate), `r12_targets.json`, `r12_summary.json` (defect-level POD in mm, false indications per 100 mm of weld, operating curves and the YOLO11l-seg reference). |
+| `swrd/` | Frozen-model, AdaBN, PGA and standardization predictions on SWRD, PGA parameters, recipe selection, fine-tuning predictions (`finetune/`), content-aware alignment, uncertainty propagation and the final label-free chain (`swrd_probs_r8.npz`, `swrd_probs_r9.npz`). `pod/`: probability-of-detection analysis (Section 5.10, protocol R11): `pod_sizes.json` (equivalent defect diameter in px of every SWRD test defect tile used, from the polygon annotations of SWRD) and `pod_summary.json` (POD curves, a90, a90/95, false-call rates and bootstrap comparisons for all models). `r12/`: whole-radiograph scanning of 143 SWRD test films (Section 5.11, protocol R12): `scan_probs.npz` (frozen and CAA probabilities of all fifteen models, five fold models, for 45,151 windows), `scan_geometry.npz` (film index, window centre x, y in native pixels), `films.json`, `g1.json` (reconstruction gate), `r12_targets.json`, `r12_summary.json` (defect-level POD in mm, false indications per 100 mm of weld, operating curves and the YOLO11l-seg reference). `r13/`: commissioned inspection with 79 or 317 labelled radiographs (Section 5.12, protocol R13): fold-model scores, calibration geometry and `r13_summary.json`. |
 
 Each `<model>_<protocol>_f<fold>_s<seed>.npz` holds `te_idx` / `va_idx` (rows of the manifest), `Zva` (validation
 logits, used for conformal calibration) and `Zte_<corruption>_<level>` (test logits; `Zte_clean_0` is the clean test set,
@@ -61,6 +61,11 @@ Class order: 0 = ND (no defect, `NoDifetto`), 1 = PO (porosity, `Difetto2`), 2 =
    the operating curves, `code/make_scan_figs.py` draws Fig. 8 and Table 14. The paths at the top of these scripts point to local
    copies of SWRD and of the window export and detector predictions of a separate project; the stored outputs in `predictions/swrd/r12/`
    suffice to recompute every number of Section 5.11 except the supervised-detector row.
+7. Commissioned inspection (Section 5.12, protocol R13): `code/r13_build.py` cuts labelled windows of the fine-tuning
+   radiographs and scan windows of the calibration radiographs, `code/run_r13.sh` runs `code/r13_ft.py` (3 models x 2 label budgets x
+   2 arms x 5 folds), `code/r13_analysis.py` sets the threshold and evaluates the test scan, `code/make_r13_figs.py` draws Fig. 9 and
+   Table 15. `predictions/swrd/r13/` holds the fold-model scores (p_ND of every test and calibration window, stored-tile probabilities),
+   calibration-window geometry, window labels and the summary.
 
 PRISM-Net model names in the code: `prismr+paug` (PRISM-Net), `prismx+paug` (PRISM-Net-Lite).
 
