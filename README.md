@@ -4,7 +4,7 @@ Companion repository of the article
 
 > W. Zeng, X. Liu, Z. Chen, J. Li, Y. Chen, J. Lan, S. Du and Z. Tian, "Physics-Informed, Uncertainty-Aware Weld Defect
 > Recognition in Radiographic Testing: Leakage-Free Evaluation and Commissioning on New X-Ray Systems,"
-> submitted to *IEEE Transactions on Instrumentation and Measurement*, 2026.
+> submitted to *NDT & E International*, 2026.
 
 It contains everything needed to check the RIAWELC leakage audit, to reuse the film-grouped protocol, and to recompute
 every number in the article from the stored predictions. No radiographic images and no model weights are included:
@@ -28,15 +28,15 @@ RIAWELC and SWRD must be obtained from their authors.
 
 | Folder | Runs |
 |---|---|
-| `riawelc_cpu_1000steps/` | Main experiments (Table III and everything derived from it): 15 models x 5 folds, seed 0; seeds 1-2 for PRISM-Net, ResNet-18 and VGG-11; ablations; official-split runs; single-fold runs of the first design round (disclosed in the article). 1000 AdamW steps, CPU. |
+| `riawelc_cpu_1000steps/` | Main experiments (Table 3 and everything derived from it): 15 models x 5 folds, seed 0; seeds 1-2 for PRISM-Net, ResNet-18 and VGG-11; ablations; official-split runs; single-fold runs of the first design round (disclosed in the article). 1000 AdamW steps, CPU. |
 | `riawelc_imagenet_112px/` | ImageNet-initialized ResNet-18, ResNet-18 + PAug and PRISM-Net at 112 x 112 px. |
-| `riawelc_gpu_1000steps/`, `riawelc_gpu_3000steps/` | Longer-budget experiments (Section V-E), Apple M5 Max (MPS), with training logs. |
+| `riawelc_gpu_1000steps/`, `riawelc_gpu_3000steps/` | Longer-budget experiments (Section 5.5), Apple M5 Max (MPS), with training logs. |
 | `riawelc_gpu_1000steps_r8_*/` | Training variants that use the acquisition model: orbit consistency (`oc`), canonical acquisition (`canon`) and both (`occanon`). |
-| `swrd/` | Frozen-model, AdaBN, PGA and standardization predictions on SWRD, PGA parameters, recipe selection, fine-tuning predictions (`finetune/`), content-aware alignment, uncertainty propagation and the final label-free chain (`swrd_probs_r8.npz`, `swrd_probs_r9.npz`). |
+| `swrd/` | Frozen-model, AdaBN, PGA and standardization predictions on SWRD, PGA parameters, recipe selection, fine-tuning predictions (`finetune/`), content-aware alignment, uncertainty propagation and the final label-free chain (`swrd_probs_r8.npz`, `swrd_probs_r9.npz`). `pod/`: probability-of-detection analysis (Section 5.10, protocol R11): `pod_sizes.json` (equivalent defect diameter in px of every SWRD test defect tile used, from the polygon annotations of SWRD) and `pod_summary.json` (POD curves, a90, a90/95, false-call rates and bootstrap comparisons for all models). |
 
 Each `<model>_<protocol>_f<fold>_s<seed>.npz` holds `te_idx` / `va_idx` (rows of the manifest), `Zva` (validation
 logits, used for conformal calibration) and `Zte_<corruption>_<level>` (test logits; `Zte_clean_0` is the clean test set,
-the other 15 keys the corruption levels of Section V-K). The matching `.json` stores the arguments, loss type
+the other 15 keys the corruption levels of Section 5.12). The matching `.json` stores the arguments, loss type
 (`ce`: softmax; `edl`: Dirichlet with alpha = softplus(z) + 1), parameter count, per-epoch training log and test accuracy.
 Class order: 0 = ND (no defect, `NoDifetto`), 1 = PO (porosity, `Difetto2`), 2 = LP (lack of penetration, `Difetto4`),
 3 = CR (crack, `Difetto1`).
@@ -52,6 +52,9 @@ Class order: 0 = ND (no defect, `NoDifetto`), 1 = PO (porosity, `Difetto2`), 2 =
    `code/seedrun.sh`, `code/vggseed.sh`, `code/run_r4_mps.sh` and `code/run_r6_mps.sh`.
 4. `python code/analyze.py` recomputes the main metrics, film-level tests and conformal sets from `results/`;
    the `make_*_tex.py` scripts write the tables of the article. Copy a `predictions/<folder>` to `results/` to skip training.
+5. Probability of detection: `python code/pod_analysis.py <SWRD annotation dir>` (needs the SWRD polygon files `labels/*.json` and
+   `source_manifest.json`, the SWRD tiles `swrd/swrd_tiles80.npz` and the predictions in `swrd/`) writes `pod_sizes.json` and
+   `pod_summary.json`; `python code/make_pod_figs.py` draws the POD figure and tables from them.
 
 PRISM-Net model names in the code: `prismr+paug` (PRISM-Net), `prismx+paug` (PRISM-Net-Lite).
 

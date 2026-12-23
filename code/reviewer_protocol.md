@@ -188,3 +188,55 @@ R9 outcome and stage choice (2026-11-22 23:33 UTC+8, after R9): on the validatio
  the label-free alignment of the final method (no AdaBN, no target pool). UP is kept as an optional calibration step (validation ECE
  32.4% vs 37.2%). Test results of all stages were visible when this choice was made; this is stated in the paper. Post-analysis
  r9_post.py (same procedures as r9_chain.py): CAA vs PGA-R+AdaBN radiograph-bootstrap intervals and recalibration for the CAA stage.
+
+## R10. Unsupervised adaptation to the new system (written 2026-11-23 02:28 UTC+8, before any R10 run)
+Diagnosis used to motivate R10 (validation radiographs V, PRISM-Net with CAA-L, written before R10): porosity recall 32% (28% taken
+ as ND), CR taken as LP 37%; predicted PO share 10.6% against 30.3% true; class priors similar to RIAWELC. The shift is therefore
+ mainly conditional, which input alignment cannot remove. R10 adapts the network with UNLABELED target tiles only.
+Data: unlabeled target tiles = all tiles of the U and pool radiographs (labels never read), inputs aligned by CAA-L exactly as in R9.
+ V (238 radiographs) for the choice of method; the test half once for the final numbers. No target label is used for training.
+Models: PRISM-Net, ResNet-18, ResNet-18 + PAug, VGG-11 (CPU seed-0 fold models, results/), each fold model adapted separately.
+Methods (all hyperparameters fixed now, taken from the original papers' defaults where applicable, not tuned):
+ (a) TENT: entropy of the predicted class distribution minimized over the BN affine parameters only; Adam lr 1e-3; 2 epochs; batch 64.
+ (b) SHOT-IM: information maximization (mean per-sample entropy minus entropy of the batch-mean prediction) over all parameters
+     except the last linear layer (frozen); Adam lr 1e-4; 2 epochs; batch 64; random crop (pad 8) and flips.
+ (c) SHOT: (b) plus pseudo-labels from weighted feature centroids (features = input of the last linear layer, cosine distance, one
+     refinement), recomputed at the start of each epoch; loss IM + 0.3 x CE(pseudo); otherwise as (b).
+ (d) Source-anchored class-balanced self-training: per batch 32 RIAWELC training tiles of the fold (with PAug, their own loss) +
+     32 target tiles whose pseudo-label is among the 30% most confident target tiles of that predicted class (pseudo-labels fixed
+     from the CAA-L predictions before adaptation); CE (EDL loss for PRISM-Net) on both; Adam lr 1e-4; 300 steps.
+ For EDL models the predicted distribution is the Dirichlet mean. BN layers are in train mode during adaptation.
+Endpoints: accuracy, macro-F1, per-class recall, ECE on V and on the test half; radiograph-bootstrap interval (1e4, rng 0) of each
+ method minus CAA-L alone. Recalibration on 25 pool radiographs (paper's draws) for the selected method.
+Decision rule: the method with the highest mean V accuracy over the four models is adopted if it exceeds CAA-L alone on V for at
+ least three of the four models; otherwise none is adopted. Test results of all methods are reported whatever the decision.
+Script: r10_uda.py (written before running).
+r10_uda.py written before running (md5 4e256176f638346b6a51015feec18252, 2026-11-23 02:31 UTC+8).
+
+## R11. Probability of detection (POD) on SWRD (written 2026-12-23 09:19 UTC+8, before any POD quantity was computed)
+Purpose: express the detection capability of the frozen and label-free-aligned classifiers on the independent system in the hit/miss
+ POD framework of MIL-HDBK-1823A, as used in NDT reliability assessment.
+Data: SWRD test-half tiles of the radiographs whose polygon annotations are still available (761 of 793; the source images of the
+ remaining files are no longer on this machine). Geometry check done before this protocol: the centres of all 3856 defect tiles with
+ annotations are reproduced exactly (0 px) from the polygons by the extraction rule of swrd/extract.py.
+Defect size a (per defect tile): equivalent diameter d = 2 sqrt(A/pi) of the area A (native detector pixels) covered by the polygons of
+ the tile's class inside its 227 x 227 window (rasterised, union). Pixel pitch is not stated in the data set, so sizes are in pixels.
+Hit definitions (fractional hits over the five fold models, and over the 200 recalibration draws for H2):
+ H1 detection: argmax class != ND.
+ H2 decision layer: the tile is not accepted as sound, i.e. its 90% conformal set is not {ND}, with the threshold recalibrated on the
+    tiles of 25 labelled pool radiographs (the paper's 200 draws, rng 0).
+Conditions: frozen RIAWELC models (swrd_probs.npz) and content-aware alignment CAA-L (swrd_probs_r9.npz, stage caa).
+Models: PRISM-Net (primary), ResNet-18, VGG-11; a90 for all fifteen models (H1, both conditions) in the supplement.
+POD model: logit POD(a) = b0 + b1 ln a, fitted by maximum likelihood with fractional responses (binomial quasi-likelihood);
+ a90 = exp((ln 9 - b0)/b1); a90/95 = 95th percentile of a90 over a radiograph-cluster bootstrap (2000 resamples, rng 0); "not
+ reached" if b1 <= 0 or a90 exceeds the largest observed size. Pointwise 95% bands of POD(a) from the same bootstrap.
+False-call rate (FCR): the same hit definitions applied to the sound test tiles.
+Comparisons: a90 and FCR of PRISM-Net minus ResNet-18 and minus VGG-11 with bootstrap 95% intervals; CAA minus frozen for each model.
+Reported in the paper whatever the outcome. Script: pod_analysis.py (written now, before running).
+pod_analysis.py written before running (md5 872abf64d28765abf740ce6dfeb659ac, 2026-12-23 09:20 UTC+8).
+pod_analysis.py bug fix before any output (2026-12-23 09:21): a90() overflowed (math.exp) for near-zero slopes; it now compares ln a90 with ln a_max. No analysis choice changed (md5 210a1d1a9d5fcd50a7906541e46f8f8e).
+R11 outcome (2026-12-23 09:22 UTC+8): 1915 defect tiles of 729 annotated test radiographs (d = 9.8-256 px, median 76), 699 sound tiles.
+ Frozen models: POD nearly independent of size (slopes -0.10 to 0.22) with false-call rates of 56-87%, so a90 is not reached for 13 of 15.
+ With CAA-L, POD becomes size dependent and false calls fall (PRISM-Net 59.7% -> 27.7%); PRISM-Net a90 = 117 px, a90/95 = 153 px, the
+ smallest a90/95 of the fifteen models; a90 smaller than ResNet-18 by 30 px [9, 89] and VGG-11 by 31 px [9, 86]. With the decision
+ layer (H2) PRISM-Net a90 = 32 px (a90/95 = 40 px) at a false-call (referral) rate of 59%, 14-17 points below ResNet-18 and VGG-11.
