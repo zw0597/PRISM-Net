@@ -21,7 +21,7 @@ for im in np.unique(IMG):
     a = lg(X8[IMG == im]); m = np.median(a); g.append(ss / max(1.4826 * np.median(np.abs(a - m)), 1e-3))
 g = np.array(g)
 
-fig = plt.figure(figsize=(7.16, 2.3))
+fig = plt.figure(figsize=(6.9, 2.35))
 gs = fig.add_gridspec(2, 7, width_ratios=[2.4, 0.75, 2.4, 0.45, 1.05, 1.05, 1.05], wspace=0.06, hspace=0.06,
                       left=0.07, right=0.99, top=0.95, bottom=0.24)
 lab = lambda ax, t, x=0.5: ax.text(x, -0.27, t, transform=ax.transAxes, ha="center", va="top", fontsize=8)
@@ -51,7 +51,7 @@ for j, i in enumerate(pick):
         for s in a.spines.values(): s.set_visible(True); s.set_linewidth(0.4)
         if j == 0: a.set_ylabel(rl, fontsize=7)
         if r == 1:
-            a.set_xlabel(["ND", "PO", "LP", "CR"][Y[i]] + rf", $\hat g$={g[np.searchsorted(ims, IMG[i])]:.2f}", fontsize=5.6, labelpad=2)
+            a.set_xlabel(["ND", "PO", "LP", "CR"][Y[i]] + rf", $\hat g$={g[np.searchsorted(ims, IMG[i])]:.2f}", fontsize=6.8, labelpad=2)
             if j == 1: a.text(0.5, -0.36, "(c)", transform=a.transAxes, ha="center", va="top", fontsize=8)
 fig.savefig(OUT + "fig_pga.pdf"); fig.savefig(OUT + "fig_pga.png", dpi=200)
 print("g pct", np.percentile(g, [10, 50, 90]), [(int(i), float(g[np.searchsorted(ims, IMG[i])])) for i in pick])

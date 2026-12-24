@@ -74,7 +74,7 @@ for m in MODELS:
     else:
         ax.scatter(x, 12.1, s=14, marker="^", facecolors="white", edgecolors=c, linewidths=0.8, zorder=3)
 ax.axhline(AMAX, color="#bbbbbb", lw=0.6, ls=":")
-v = F["prismr+paug|caa|H1"]; ax.text(v["fcr"] * 100 + 1.6, v["a90"] * MM, "PRISM-Net", color=BLUE, fontsize=7.6, ha="left", va="center", fontweight="bold")
+v = F["prismr+paug|caa|H1"]; ax.text(v["fcr"] * 100 + 3.0, v["a90"] * MM, "PRISM-Net", color=BLUE, fontsize=7.6, ha="left", va="center", fontweight="bold")
 ax.set_xlim(18, 66); ax.set_ylim(3.4, 12.8); ax.set_yticks([4, 6, 8, 10, 12])
 ax.set_xlabel("false-call rate (%)"); ax.set_ylabel("$a_{90}$ (mm), bar to $a_{90/95}$")
 fig.savefig(FIG + "fig_pod.pdf", bbox_inches="tight"); fig.savefig(FIG + "fig_pod.png", bbox_inches="tight", dpi=220)

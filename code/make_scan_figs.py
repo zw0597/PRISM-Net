@@ -41,8 +41,12 @@ for key, lab, c in (("prismr+paug", "PRISM-Net", BLUE), ("resnet18", "ResNet-18"
     pos = {"prismr+paug": (x[0], y[0] + 3, "left"), "resnet18": (x[-1] + 0.05, y[-1] - 5, "left"), "vgg11_bn": (x[-1] - 0.05, y[-1] - 5, "right")}[key]
     ax.text(pos[0], pos[1], lab, color=c, fontsize=7.0, ha=pos[2], va="center")
     v = F[f"{key}|caa|H2"]; ax.scatter(v["fi100"], v["pod_all"] * 100, color=c, marker="s", s=14, zorder=4)
-vo = F["yolo11l_seg|supervised|det"]; ax.scatter(vo["fi100"], vo["pod_all"] * 100, color=YEC, marker="*", s=55, zorder=5)
-ax.text(vo["fi100"] + 0.12, vo["pod_all"] * 100 + 2.5, "supervised", color=YEC, fontsize=7.2)
+vo = F["yolo11l_seg|supervised|det"]
+# supervised detector: detection-score sweep (r12_yolo_curve.py); star = pre-specified score 0.25
+YC = json.load(open("r12/yolo_curve.json"))["curve"]
+ax.plot([r["fi100"] for r in YC], [r["pod"] * 100 for r in YC], "-o", color=YEC, lw=1.4, ms=1.8, zorder=4)
+ax.scatter(vo["fi100"], vo["pod_all"] * 100, color=YEC, marker="*", s=55, zorder=5)
+ax.text(0.42, 68, "supervised", color=YEC, fontsize=7.2, ha="left", va="center")
 ax.plot([], [], "-o", color=GREY, lw=1.2, ms=2, label="tile threshold $t$"); ax.plot([], [], "s", color=GREY, ms=4, label="accept/refer")
 ax.set_xlabel("false indications / 100 mm"); ax.set_ylabel("defect-level POD (%)"); ax.set_ylim(20, 102); ax.set_xlim(0, 3.6)
 ax.legend(loc="lower right", frameon=False, handlelength=1.4, borderaxespad=0.1)

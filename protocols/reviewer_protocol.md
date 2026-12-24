@@ -350,3 +350,7 @@ R13 outcome (2026-12-24 01:40 UTC+8): calibration on 124 V films (37,545 windows
  consensus; +1.5 [0.3, 3.2] with the raw rule). POD is nearly flat in size (0.91 at 1 mm, 0.88 at 5 mm for PRISM-Net S, 79), so a90 is
  not identifiable as a size threshold; crack POD 60%, porosity 92%, LP 86%. Along the test curve at the false-indication rate of the
  supervised YOLO11l-seg reference (0.23 per 100 mm): PRISM-Net S POD about 82% (t = 0.35-0.40) against 67.0% for YOLO.
+
+
+### 2026-12-24 descriptive addition (after R12/R13 outcomes; not pre-registered)
+Operating curve of the supervised YOLO11l-seg reference: detection-score threshold swept over the exported range (0.05–0.9; detections were exported with score >= 0.05), with the hit and false-indication definitions of R12 (`r12_yolo_curve.py`, `r12/yolo_curve.json`). The pre-registered operating point (score 0.25) is reproduced exactly (POD 67.0%, 0.23 false indications per 100 mm). Added so that the reference is shown as a curve, not a single point, in the operating-curve panels; no pre-registered result changes.

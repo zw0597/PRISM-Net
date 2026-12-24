@@ -86,7 +86,7 @@ stage_of = {}
 for n in names:                       # last RASG layer of each resolution (= stage)
     stage_of[HS[n]] = n
 reps = [stage_of[h] for h in sorted(stage_of, reverse=True)]
-fig = plt.figure(figsize=(7.16, 2.55))
+fig = plt.figure(figsize=(6.5, 2.55))
 gs = fig.add_gridspec(2, 6, width_ratios=[1.55, 0.06, 1, 1, 1, 1], wspace=0.08, hspace=0.32)
 ax = fig.add_subplot(gs[:, 0])
 pos = 0; ticks = []
@@ -102,9 +102,9 @@ for si, n in enumerate(reps):
 ax.set_xticks(ticks); ax.set_xticklabels([f"stage {si + 2}" for si in range(len(reps))])
 ax.set_ylabel(r"anisotropy index $\eta$")
 ax.legend([plt.Rectangle((0, 0), 1, 1, fc=CC[c], alpha=0.8) for c in range(4)], CLS, ncol=4, frameon=False,
-          loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=6.5, handlelength=1.0, columnspacing=0.8)
+          loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=7, handlelength=1.0, columnspacing=0.8)
 ax.spines["top"].set_visible(False); ax.spines["right"].set_visible(False)
-ax.set_title("(a)", fontsize=7.5, loc="left", pad=14)
+ax.text(-0.26, 1.13, "(a)", transform=ax.transAxes, fontsize=7.5, va="bottom")
 # (b) class-mean gate deviation of the two deeper representative layers
 lays = reps[-2:]
 vmax = 0
@@ -128,9 +128,9 @@ for li, n in enumerate(lays):
             a2.set_title(CLS[c], fontsize=7.5)
         if c == 0:
             a2.set_ylabel(f"stage {len(reps) - len(lays) + li + 2}", fontsize=7)
-fig.text(0.375, 0.93, "(b)", fontsize=7.5)
+fig.text(0.322, 0.975, "(b)", fontsize=7.5)
 cax = fig.add_axes([0.915, 0.15, 0.008, 0.68])
-cb = fig.colorbar(im, cax=cax); cb.ax.tick_params(labelsize=6); cb.set_label(r"$G-1$", fontsize=7)
+cb = fig.colorbar(im, cax=cax); cb.ax.tick_params(labelsize=7); cb.set_label(r"$G-1$", fontsize=7)
 fig.savefig("../latex/figs/fig_interp.pdf", bbox_inches="tight")
 fig.savefig("../latex/figs/fig_interp.png", bbox_inches="tight", dpi=200)
 print("fig written")

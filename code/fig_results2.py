@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 plt.rcParams.update({"font.family": "serif", "font.serif": ["DejaVu Serif"], "font.size": 7.5,
                      "axes.linewidth": 0.6, "axes.labelsize": 7.5, "xtick.labelsize": 6.6, "ytick.labelsize": 6.6,
-                     "legend.fontsize": 6.2, "savefig.dpi": 300, "mathtext.fontset": "dejavuserif",
+                     "legend.fontsize": 6.8, "savefig.dpi": 300, "mathtext.fontset": "dejavuserif",
                      "axes.spines.top": False, "axes.spines.right": False})
 import os
 W = "./"; OUT = os.environ.get("FIG_OUT", "../latex/figs/")
@@ -17,7 +17,7 @@ E = json.load(open(W + "efficiency.json"))
 CFG = json.load(open(W + "paper_cfg.json")); NAME = CFG["names"]
 BLUE, VGGC, RNC, RNPC, GREY = "#2a78d6", "#8a5a2b", "#1baf7a", "#e34948", "#9a9a9a"
 
-fig, axs = plt.subplots(1, 2, figsize=(7.16, 2.15), gridspec_kw=dict(width_ratios=[1.15, 1.0], wspace=0.22))
+fig, axs = plt.subplots(1, 2, figsize=(6.9, 2.2), gridspec_kw=dict(width_ratios=[1.15, 1.0], wspace=0.22))
 
 # (a) accuracy vs GFLOPs (fold means; fold std. in Table III) ------------------------------
 ax = axs[0]
@@ -40,12 +40,12 @@ for m in CFG["main"]:
     x0, y0, ha, va = LAB[m]
     tc = c if c != GREY else "#555555"
     if m in ("prismx+paug", "gfnet"):
-        ax.annotate(SHORT[m], (e["gflops"], acc), xytext=(x0, y0), fontsize=5.6, color=tc, ha=ha, va=va, fontweight="bold",
+        ax.annotate(SHORT[m], (e["gflops"], acc), xytext=(x0, y0), fontsize=6.6, color=tc, ha=ha, va=va, fontweight="bold",
                     arrowprops=dict(arrowstyle="-", lw=0.5, color=c, shrinkA=1, shrinkB=3), zorder=5) if m == "prismx+paug" else \
-            ax.annotate(SHORT[m], (e["gflops"], acc), xytext=(x0, y0), fontsize=5.6, color=tc, ha=ha, va=va,
+            ax.annotate(SHORT[m], (e["gflops"], acc), xytext=(x0, y0), fontsize=6.6, color=tc, ha=ha, va=va,
                         arrowprops=dict(arrowstyle="-", lw=0.5, color=GREY, shrinkA=1, shrinkB=2), zorder=5)
     else:
-        ax.text(x0, y0, SHORT[m], fontsize=5.6, color=tc, ha=ha, va=va, fontweight="bold" if hl else "normal", zorder=5)
+        ax.text(x0, y0, SHORT[m], fontsize=6.6, color=tc, ha=ha, va=va, fontweight="bold" if hl else "normal", zorder=5)
 ax.set_xscale("log"); ax.set_xlabel("GFLOPs per tile (log scale)"); ax.set_ylabel("Accuracy (%)")
 ax.set_xticks([0.02, 0.1, 0.5, 2]); ax.set_xticklabels(["0.02", "0.1", "0.5", "2"])
 ax.minorticks_off(); ax.set_xlim(0.011, 3.6); ax.set_ylim(57, 96); ax.set_yticks([60, 70, 80, 90])
@@ -67,11 +67,11 @@ for m, nm, c, mk, ls in [("prismr+paug", "PRISM-Net", BLUE, "o", "-"), ("resnet1
             label=nm, zorder=3 if m == "prismr+paug" else 2)
 pv = [P["prismr+paug"][k]["acc"] * 100 for k in ("frozen", "R", "R_bn")] + [CA["prismr+paug"]["caa"]["acc"] * 100] + [np.mean(F[f"prismr+paug|{b}"]["acc"]) * 100 for b in (5, 20)]
 for i, y in enumerate(pv):
-    ax.text(i - {2: 0.32, 3: 0.3}.get(i, 0), y + {2: 2.2, 3: 3.4}.get(i, 2.6), f"{y:.1f}", ha="center", fontsize=5.6, color=BLUE)
-ax.axvspan(-0.3, 3.3, color="#f2f6fc", zorder=0); ax.text(1.5, 63, "no target\nlabels", ha="center", fontsize=5.8, color="#4a6a96")
-ax.set_xticks(range(6)); ax.set_xticklabels(st, fontsize=5.8, rotation=30, ha="right", rotation_mode="anchor"); ax.set_xlim(-0.3, 5.3)
+    ax.text(i - {2: 0.32, 3: 0.3}.get(i, 0), y + {2: 2.2, 3: 3.4}.get(i, 2.6), f"{y:.1f}", ha="center", fontsize=6.6, color=BLUE)
+ax.axvspan(-0.3, 3.3, color="#f2f6fc", zorder=0); ax.text(1.5, 63, "no target\nlabels", ha="center", fontsize=6.6, color="#4a6a96")
+ax.set_xticks(range(6)); ax.set_xticklabels(st, fontsize=6.6, rotation=30, ha="right", rotation_mode="anchor"); ax.set_xlim(-0.3, 5.3)
 ax.set_ylabel("Accuracy on SWRD (%)"); ax.set_ylim(40, 90); ax.grid(axis="y", lw=0.3, color="#e4e4e4")
 ax.legend(loc="upper left", frameon=False, handlelength=1.6, borderaxespad=0.1)
-ax.set_title("(b) Transfer to a new DR system", fontsize=7.5, loc="left")
+ax.set_title("(b) Transfer to a new X-ray system", fontsize=7.5, loc="left")
 
 fig.savefig(OUT + "fig_results2.pdf", bbox_inches="tight"); fig.savefig(OUT + "fig_results2.png", bbox_inches="tight", dpi=220)

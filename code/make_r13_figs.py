@@ -28,7 +28,9 @@ for key, c, lab in (("prismr+paug|b5|S|cons", BLUE, "PRISM-Net, scan"), ("prismr
     cur = [r for r in Cv[key] if r["fcr"] < 0.5]; ax.plot([r["fi100"] for r in cur], [r["pod"] * 100 for r in cur], "-", color=c, lw=1.3, label=lab)
     v = F[key]; ax.scatter(v["fi100"], v["pod_all"] * 100, color=c, s=16, zorder=4, edgecolors="black", linewidths=0.4)
 cur = [r for r in LFc if r["fcr"] < 0.5]; ax.plot([r["fi100"] for r in cur], [r["pod"] * 100 for r in cur], ":", color=GREY, lw=1.2, label="no labels")
-ax.scatter(Y["fi100"], Y["pod_all"] * 100, color=YEC, marker="*", s=50, zorder=5, label="supervised")
+YC = json.load(open("r12/yolo_curve.json"))["curve"]   # supervised detector: detection-score sweep (r12_yolo_curve.py)
+ax.plot([r["fi100"] for r in YC], [r["pod"] * 100 for r in YC], "-", color=YEC, lw=1.3, label="supervised")
+ax.scatter(Y["fi100"], Y["pod_all"] * 100, color=YEC, marker="*", s=50, zorder=5)
 ax.set_xlim(0, 3.5); ax.set_ylim(0, 100); ax.set_xlabel("false indications / 100 mm"); ax.set_ylabel("defect-level POD (%)")
 ax.legend(loc="lower right", bbox_to_anchor=(1.04, 0.0), frameon=False, handlelength=1.3, borderaxespad=0.1, labelspacing=0.2, fontsize=6.6)
 # (c) POD by class at the set threshold
@@ -48,7 +50,7 @@ def row(lab, nl, v, film=None):
             + (f"{v['fcr']*100:.1f}" if v.get("fcr") is not None else "--") + f" & {v['film_det']*100:.0f}\\\\")
 lf = dict(pod_all=LFp["pod_all"], pod_cls=LFp["pod_cls"], fi100=LFp["fi100"], fcr=LFp["fcr"], film_det=LFp["film_det"])
 t = ["\\footnotesize", "\\setlength{\\tabcolsep}{3pt}", "\\begin{tabular}{@{}lcccccc@{}}", "\\toprule",
-     "Procedure & Labelled radiographs & POD (\\%) & PO / LP / CR (\\%) & False ind. per 100 mm & Tile FCR (\\%) & Films (\\%)\\\\", "\\midrule",
+     "Procedure & Labeled radiographs & POD (\\%) & PO / LP / CR (\\%) & False ind. per 100 mm & Tile FCR (\\%) & Films (\\%)\\\\", "\\midrule",
      row("PRISM-Net, CAA (no labels)", "0", lf),
      row("PRISM-Net, tiles only", "79", F["prismr+paug|b5|T|cons"]), row("PRISM-Net, scan-aware", "79", F["prismr+paug|b5|S|cons"]),
      row("PRISM-Net, tiles only", "317", F["prismr+paug|b20|T|cons"]), row("PRISM-Net, scan-aware", "317", F["prismr+paug|b20|S|cons"]),
@@ -86,5 +88,9 @@ num = {"CmNCal": str(D["n_cal_films"]), "CmCalM": f"{D['cal_weld_m']:.0f}", "CmN
        "CmPodOne": f"{G2(P['curve'], 1):.2f}", "CmPodFive": f"{G2(P['curve'], 5):.2f}",
        "CmAtYPod": f"{aty['pod']*100:.0f}", "CmAtYFi": f"{aty['fi100']:.2f}", "CmAtYT": f"{aty['t']:.2f}",
        "CmYoloCR": f"{Y['pod_cls']['3']*100:.0f}"}
+# supervised detector operating curve (score sweep, r12_yolo_curve.py): POD at the commissioned false-indication rate
+_yx = np.array([r["fi100"] for r in YC])[::-1]; _yy = np.array([r["pod"] for r in YC])[::-1]
+num["CmYoloAtCm"] = f"{np.interp(F['prismr+paug|b5|S|cons']['fi100'], _yx, _yy)*100:.0f}"
+num["CmYoloMaxFi"] = f"{max(r['fi100'] for r in YC):.1f}"; num["CmYoloMaxPod"] = f"{max(r['pod'] for r in YC)*100:.0f}"
 open(TEX + "numbers_commission.tex", "w").write("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in num.items()))
 print(num)
